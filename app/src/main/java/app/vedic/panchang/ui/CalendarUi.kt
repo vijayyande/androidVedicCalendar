@@ -260,6 +260,9 @@ private fun DayCell(
     z: Float,
     onClick: () -> Unit,
 ) {
+    // Zoom grows the cell height fully, but text only gently so it never gets wider than its column.
+    val fz = 1f + (z - 1f) * 0.45f
+    val eventLines = (2 + ((z - 1f) * 5f).toInt()).coerceIn(2, 4)
     val events = info?.events.orEmpty()
     val top = events.firstOrNull()
     val accent = top?.let { Color(it.cat.argb) }
@@ -285,15 +288,15 @@ private fun DayCell(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Box(
                     Modifier
-                        .size(20.dp * z)
+                        .size(20.dp * fz)
                         .clip(CircleShape)
                         .background(if (isToday) VC.Saffron else Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         "${date.dayOfMonth}",
-                        fontSize = 13.sp * z,
-                        lineHeight = 15.sp * z,
+                        fontSize = 13.sp * fz,
+                        lineHeight = 15.sp * fz,
                         fontWeight = FontWeight.Bold,
                         color = when {
                             isToday -> Color.White
@@ -303,15 +306,15 @@ private fun DayCell(
                     )
                 }
                 if (info != null && (info.p.tithi == 15 || info.p.tithi == 30)) {
-                    MoonGlyph(full = info.p.tithi == 15, size = 11.dp * z)
+                    MoonGlyph(full = info.p.tithi == 15, size = 11.dp * fz)
                     Spacer(Modifier.width(1.dp))
                 }
             }
             if (info != null) {
                 Text(
                     Names.tithi(info.p.tithi, hi),
-                    fontSize = 8.5.sp * z,
-                    lineHeight = 10.sp * z,
+                    fontSize = 8.5.sp * fz,
+                    lineHeight = 10.sp * fz,
                     color = VC.InkSoft,
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
@@ -322,11 +325,11 @@ private fun DayCell(
                 val extra = if (events.size > 1) " +${events.size - 1}" else ""
                 Text(
                     top.shortName(hi) + extra,
-                    fontSize = 8.sp * z,
-                    lineHeight = 9.sp * z,
+                    fontSize = 8.sp * fz,
+                    lineHeight = 9.sp * fz,
                     fontWeight = FontWeight.SemiBold,
                     color = accent.darken(),
-                    maxLines = 2,
+                    maxLines = eventLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 2.dp, top = 1.dp),
                 )

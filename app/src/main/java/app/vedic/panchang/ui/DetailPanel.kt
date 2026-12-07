@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.vedic.panchang.core.Astro
+import app.vedic.panchang.core.DayLore
 import app.vedic.panchang.core.Event
 import app.vedic.panchang.core.Location
 import app.vedic.panchang.core.Lang
@@ -213,11 +214,19 @@ fun DetailPanel(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 info.events.forEach { EventChip(it, hi) }
             }
-            info.events.filter { it.note != null && hi == Lang.EN }.take(3).forEach {
-                Text(
-                    "${it.shortName(hi)}: ${it.note}",
-                    fontSize = 12.sp, color = VC.InkSoft, modifier = Modifier.padding(top = 6.dp),
-                )
+            if (hi == Lang.EN) {
+                info.events.take(4).forEach { e ->
+                    val text = DayLore.story(e.en) ?: e.note
+                    if (text != null) {
+                        Column(Modifier.padding(top = 8.dp)) {
+                            Text(e.shortName(hi), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = VC.Ink)
+                            Text(text, fontSize = 12.5.sp, color = VC.InkSoft, lineHeight = 17.sp)
+                            if (DayLore.story(e.en) != null && e.note != null && e.cat == app.vedic.panchang.core.Cat.ISLAMIC) {
+                                Text(e.note, fontSize = 11.5.sp, color = VC.InkSoft, modifier = Modifier.padding(top = 2.dp))
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -272,6 +281,20 @@ fun DetailPanel(
                     t(hi, "Moon sign", "चंद्र राशि"),
                     Names.rashi(p.moonRashi, hi) + "  ·  " + t(hi, "until", "तक") + " " + fmt(p.moonRashiEndJd, zone, d),
                 )
+            }
+        }
+
+        // ---- Day insight
+        SectionTitle(t(hi, "About this day", "इस दिन के बारे में"))
+        Card {
+            Column {
+                DayLore.rows(p, d, hi) { jd -> Astro.zdt(jd, zone).format(TF) }.forEach { KeyValue(it.label, it.value) }
+                if (hi == Lang.EN) {
+                    Spacer(Modifier.height(6.dp))
+                    DayLore.guidance(p).forEach {
+                        Text("• $it", fontSize = 12.5.sp, color = VC.InkSoft, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 3.dp))
+                    }
+                }
             }
         }
 

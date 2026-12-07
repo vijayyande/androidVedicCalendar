@@ -69,6 +69,11 @@ fun App() {
     var showCities by remember { mutableStateOf(false) }
     var zoom by remember { mutableStateOf(prefs.zoom) }
     val zoomNow by rememberUpdatedState(zoom)
+    val zoomAnim by androidx.compose.animation.core.animateFloatAsState(
+        zoom,
+        androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMedium),
+        label = "zoom",
+    )
 
     val today = remember(city.id) { LocalDate.now(city.zone) }
     val baseYm = remember { YearMonth.from(LocalDate.now(Cities.byId(prefs.cityId).zone)) }
@@ -93,7 +98,7 @@ fun App() {
         }
     }
 
-    val rowsDp by animateDpAsState(CELL_HEIGHT * zoom * MonthRepo.gridRows(shownYm), label = "rows")
+    val rowsDp by animateDpAsState(CELL_HEIGHT * zoomAnim * MonthRepo.gridRows(shownYm), label = "rows")
 
     val span = remember(shownData, hi, pur) { hinduSpan(shownData, shownYm, hi, pur) }
     val info = shownData?.byDate?.get(selected)
@@ -132,7 +137,8 @@ fun App() {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             if (event.changes.size >= 2) {
                                 val z = event.calculateZoom()
-                                if (z != 1f) zoom = (zoomNow * z).coerceIn(0.8f, 1.5f)
+                                // Dampened so the grid grows smoothly instead of jumping.
+                                if (z != 1f) zoom = (zoomNow * Math.pow(z.toDouble(), 0.7).toFloat()).coerceIn(0.8f, 1.5f)
                                 event.changes.forEach { it.consume() }
                             }
                         } while (event.changes.any { it.pressed })
@@ -152,7 +158,7 @@ fun App() {
                 selected = selected,
                 data = data,
                 hi = hi,
-                zoom = zoom,
+                zoom = zoomAnim,
                 onSelect = { d ->
                     selected = d
                     val target = YearMonth.from(d)
